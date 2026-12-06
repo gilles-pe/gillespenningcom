@@ -4,7 +4,8 @@ import { createGlobeFlight } from './globe-flight.js';
 import substackData from './data/substack-articles.json';
 import booksCatalog from './data/books.json';
 import * as THREE from 'three';
-import { buildScene, setModelLanguage, loadOverviewAssets, loadRoomAssets, loadGlobeHiRes, HOTSPOTS } from './scene.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildScene, applyGlassQuality, setModelLanguage, loadOverviewAssets, loadRoomAssets, loadGlobeHiRes, HOTSPOTS } from './scene.js';
 import { loadBookCoversForRoom } from './book-jackets.js';
 import { hitAmazonBack } from './book-note-layout.js';
 import { createBookInteraction } from './book-interaction.js';
@@ -55,13 +56,24 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
   onProgress?.(2, 0.68);
   const { scene, rooms, outline, center, cellar, occluders, photo, speakingPhoto, projectPicks, trophyPicks, storyPicks, albumPicks, albumBook, enterprise, globe, inspectionTargets, projectDisplays } = buildScene();
   onProgress?.(3, 0.88);
+  // Soft studio reflections for every physical material (brass, lacquer, screens); kept very low so the warm light rig still leads.
+  // The glass panes take the same map at a higher intensity (applyGlassQuality).
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.05;
+    pmrem.dispose();
+  } catch { scene.environment = null; }
+  // Refracting glass costs one extra scene pass per frame with glass in view: desktop only. ?glass=hi|lo overrides for review.
+  const glassParam = new URLSearchParams(globalThis.location?.search ?? '').get('glass');
+  applyGlassQuality(glassParam ? glassParam === 'hi' : Boolean(globalThis.matchMedia?.('(pointer: fine) and (min-width: 801px)').matches), scene.environment);
   const roomWarp = enterprise ? createRoomWarp(scene, enterprise.root) : null;
   const globeFlight = globe ? createGlobeFlight(globe) : null;
   // Default light rig, only if the scene does not bring its own. Room point lights and local fixture spots (the operating light) do not count.
   let sceneLit = false;
   scene.traverse(o => { if (o.isHemisphereLight || o.isDirectionalLight || o.isAmbientLight || o.isRectAreaLight) sceneLit = true; });
   if (!sceneLit) {
-    scene.add(new THREE.HemisphereLight(0xfff6e8, 0xe0d0b6, 1.95));
+    scene.add(new THREE.HemisphereLight(0xfff6e8, 0xe0d0b6, scene.environment ? 1.88 : 1.95));
     const sun = new THREE.DirectionalLight(0xffeed8, 1.7);
     sun.position.set(-7, 10, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });

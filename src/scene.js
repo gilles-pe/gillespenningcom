@@ -979,10 +979,31 @@ function articlePaper(parent, x, y, z, article, rotY = 0) {
   return group;
 }
 
+// Satin architectural glass (#E3EFE6). Every pane is built translucent; viewer.js calls applyGlassQuality() once
+// before the first frame. Desktop then refracts the room behind the pane (transmission, frosted by roughness);
+// phones keep the translucent pane with soft environment reflections. three.js transmission only "sees" opaque
+// objects, so a pane that can sit behind refracting glass (refract: false) turns opaque in the refracting mode.
+const glassMats = [];
+function glassMaterial(opacity, roughness, { refract = true } = {}) {
+  const m = new THREE.MeshPhysicalMaterial({ color: C.glass, transparent: true, opacity, roughness, metalness: 0, depthWrite: false });
+  m.userData.glass = { refract };
+  glassMats.push(m);
+  return m;
+}
+export function applyGlassQuality(refract, envMap = null) {
+  for (const m of glassMats) {
+    if (envMap) { m.envMap = envMap; m.envMapIntensity = 0.8; }      // glass reflects more than the rest of the room
+    if (refract) {
+      if (m.userData.glass.refract) Object.assign(m, { transmission: 0.8, thickness: 0.3, ior: 1.45, roughness: 0.22 });
+      Object.assign(m, { transparent: false, opacity: 1, depthWrite: true });
+    }
+    m.needsUpdate = true;
+  }
+}
+
 // Satin glass door with a thin frame. viewer.js slides it along z via door.position.z.
-function glassDoor(h, x, z, dw, { frame = 0xe9dfcf, dh = h - 0.25, y0 = 0.02, middle = true } = {}) {
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.035, dh, dw),
-    new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.78, roughness: 0.35, metalness: 0.05, depthWrite: false }));
+function glassDoor(h, x, z, dw, { frame = 0xe9dfcf, dh = h - 0.25, y0 = 0.02, middle = true, refract = true } = {}) {
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.035, dh, dw), glassMaterial(0.78, 0.35, { refract }));
   door.position.set(x, y0 + dh / 2, z); door.renderOrder = 3;
   const fm = new THREE.MeshStandardMaterial({ color: frame, roughness: 0.6 }), t = 0.045, d = 0.06;
   const bars = [[d, t, dw + t, 0, dh / 2], [d, t, dw + t, 0, -dh / 2], [d, dh, t, dw / 2, 0], [d, dh, t, -dw / 2, 0]];
@@ -998,7 +1019,7 @@ function glassDoor(h, x, z, dw, { frame = 0xe9dfcf, dh = h - 0.25, y0 = 0.02, mi
 function frostedPartition(parent, r, ds) {
   const { d, h, x } = r, px = -x * (r.w / 2 - 0.02), dh = h - 0.14, y0 = 0.06;
   const fm = new THREE.MeshStandardMaterial({ color: 0xece3d3, roughness: 0.55 });
-  const paneM = new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.82, roughness: 0.32, metalness: 0.05, depthWrite: false });
+  const paneM = glassMaterial(0.82, 0.32, { refract: false });           // seen through the internal wall
   // Continuous top and bottom horizontal rails along the corridor edge
   const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.04, d), fm); topRail.position.set(px, y0 + dh, 0); parent.add(topRail);
   const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.03, d - ds.dw), fm); botRail.position.set(px, y0 + 0.015, -ds.dw / 2); parent.add(botRail);
@@ -1013,7 +1034,7 @@ function frostedPartition(parent, r, ds) {
   endMullion.position.set(px, y0 + dh / 2, d / 2 - ds.dw); parent.add(endMullion);
   const frontPost = new THREE.Mesh(new THREE.BoxGeometry(0.065, dh, 0.045), fm);
   frontPost.position.set(px, y0 + dh / 2, d / 2 - 0.022); parent.add(frontPost);
-  const door = glassDoor(h, px + x * 0.042, ds.z0, ds.dw, { frame: 0xece3d3, dh, y0, middle: false });
+  const door = glassDoor(h, px + x * 0.042, ds.z0, ds.dw, { frame: 0xece3d3, dh, y0, middle: false, refract: false });
   parent.add(door);
   return door;
 }
@@ -1423,7 +1444,7 @@ function caster(parent, x, y, z) {
 function internalGlassWall(g, r) {
   const px = 0.18, dh = r.h - 0.14, y0 = 0.06;
   const fm = new THREE.MeshStandardMaterial({ color: 0xece3d3, roughness: 0.55 });
-  const paneM = new THREE.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: 0.68, roughness: 0.25, metalness: 0.05, depthWrite: false });
+  const paneM = glassMaterial(0.68, 0.25);
   const segW = 1.44, zMid = -r.d / 2 + T / 2 + segW;                  // starts at z ≈ -0.69
   const frontEnd = r.d / 2 - T / 2;
   const topLen = frontEnd - zMid;

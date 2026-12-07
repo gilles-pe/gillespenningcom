@@ -20,7 +20,9 @@ export const booksByAnchor = Object.freeze(
 );
 for (const items of Object.values(booksByAnchor)) items.sort((a, b) => a.placement.order - b.placement.order);
 
-function palette(id) {
+function palette(book) {
+  if (Array.isArray(book?.jacketPalette) && book.jacketPalette.length === 3) return book.jacketPalette;
+  const id = typeof book === 'string' ? book : book.id;
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
   return COLORS[hash % COLORS.length];
@@ -266,7 +268,7 @@ export function releaseLargeBookCover(id) {
 function makeMaterials(book, orientation, backAspect) {
   const cacheKey = `${book.id}:${orientation}`;
   if (materialCache.has(cacheKey)) return materialCache.get(cacheKey);
-  const colors = palette(book.id);
+  const colors = palette(book);
   const paper = new THREE.MeshStandardMaterial({ color: 0xe8decc, roughness: .88 });
   const flat = !(orientation === 'upright' || orientation === 'leaning');
   // Defer cover fallbacks, spines, and 1024px reading-note backs until room open / book turn for fast startup.

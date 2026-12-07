@@ -979,6 +979,104 @@ function articlePaper(parent, x, y, z, article, rotY = 0) {
   return group;
 }
 
+// A folded-back Nature Futures magazine with "Catching crumbs from the table" (p. 517) open on top.
+function natureMagazine(parent, x, y, z, rotY = -0.09) {
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  group.rotation.y = rotY;
+  parent.add(group);
+
+  const pageW = 0.168, pageD = 0.226;
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 0.55, side: THREE.DoubleSide });
+
+  // Folded-underneath glossy cover base + 3 gently fanned loose magazine sheets
+  box(group, pageW + 0.002, 0.0012, pageD + 0.002, 0.0015, 0, 0, mat(0x344c5c, { roughness: 0.48 }));
+  const s1 = box(group, pageW - 0.002, 0.0011, pageD - 0.001, 0.002, 0.0012, 0.0006, mat(0xeae5db, { roughness: 0.68 }));
+  s1.rotation.y = -0.014;
+  const s2 = box(group, pageW - 0.004, 0.0011, pageD - 0.002, -0.001, 0.0026, -0.0005, mat(0xf2eee5, { roughness: 0.68 }));
+  s2.rotation.y = 0.011;
+  const s3 = box(group, pageW - 0.001, 0.0011, pageD - 0.001, 0.003, 0.0040, 0.0004, mat(0xe4dfd4, { roughness: 0.68 }));
+  s3.rotation.y = -0.006;
+
+  // Soft rounded left fold with concentric inner rolled magazine layers visible at the ends
+  const foldOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.0072, 0.0072, pageD, 14), mat(0xf5f3ec, { roughness: 0.58 }));
+  foldOuter.rotation.x = Math.PI / 2;
+  foldOuter.scale.set(1.18, 1, 1);
+  foldOuter.position.set(-pageW / 2, 0.0082, 0);
+  foldOuter.castShadow = foldOuter.receiveShadow = true;
+  group.add(foldOuter);
+
+  for (const [r, col] of [[0.0054, 0xd9d4c9], [0.0032, 0xb7b1a5]]) {
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(r, r, pageD + 0.0008, 12), mat(col, { roughness: 0.72 }));
+    inner.rotation.x = Math.PI / 2;
+    inner.scale.set(1.18, 1, 1);
+    inner.position.set(-pageW / 2, 0.0082, 0);
+    group.add(inner);
+  }
+
+  // Single low-resolution visual preview (180x255: headline recognizable, body text illegible); links externally to Nature.
+  function loadLowResPreview() {
+    const w = 256, h = 360;
+    const c = canvas(w, h), ctx = c.getContext('2d');
+    const texture = tex(c);
+    texture.anisotropy = 8;
+    const previewImg = new Image();
+    previewImg.decoding = 'async';
+
+    const paint = () => {
+      ctx.fillStyle = '#fbfaf7';
+      ctx.fillRect(0, 0, w, h);
+      if (previewImg.complete && previewImg.naturalWidth > 0) {
+        const pad = 4, fw = w - pad * 2, fh = h - pad * 2;
+        const s = Math.min(fw / previewImg.naturalWidth, fh / previewImg.naturalHeight);
+        const dw = previewImg.naturalWidth * s, dh = previewImg.naturalHeight * s;
+        ctx.drawImage(previewImg, pad + (fw - dw) / 2, pad + (fh - dh) / 2, dw, dh);
+      } else {
+        ctx.fillStyle = '#f1efe8';
+        ctx.fillRect(8, 8, w - 16, h - 16);
+      }
+      const foldShade = ctx.createLinearGradient(0, 0, 24, 0);
+      foldShade.addColorStop(0, 'rgba(24,24,27,0.13)');
+      foldShade.addColorStop(0.375, 'rgba(255,255,255,0.08)');
+      foldShade.addColorStop(1, 'rgba(24,24,27,0)');
+      ctx.fillStyle = foldShade;
+      ctx.fillRect(0, 0, 24, h);
+      texture.needsUpdate = true;
+    };
+
+    paint();
+    pageMat.color.set(0xffffff);
+    pageMat.map = texture;
+    pageMat.needsUpdate = true;
+    previewImg.onload = () => { paint(); notifyAssetLoaded(); };
+    previewImg.src = `${import.meta.env.BASE_URL}models/nature-crumbs-sm.webp`;
+    notifyAssetLoaded();
+  }
+
+  onOverviewLoad(loadLowResPreview);
+
+  // Curved open top page wrapping cleanly out of the left fold with a gentle front-right corner curl
+  const pageGeo = new THREE.PlaneGeometry(pageW, pageD, 24, 10);
+  const pos = pageGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) / pageW + 0.5;
+    const v = pos.getY(i) / pageD + 0.5;
+    const spineTop = 0.0072;
+    const rightEdge = -0.0012;
+    const baseSlope = spineTop * (1 - u) + rightEdge * u;
+    const arch = Math.sin(u * Math.PI) * 0.0054 * (1 - 0.45 * u);
+    const cornerCurl = Math.pow(u, 3) * Math.pow(1 - v, 2.5) * 0.006;
+    pos.setZ(i, baseSlope + arch + cornerCurl);
+  }
+  pageGeo.computeVertexNormals();
+  const print = new THREE.Mesh(pageGeo, pageMat);
+  print.rotation.x = -Math.PI / 2;
+  print.position.y = 0.0082;
+  print.castShadow = print.receiveShadow = true;
+  group.add(print);
+  return group;
+}
+
 // Satin glass door with a thin frame. viewer.js slides it along z via door.position.z.
 function glassDoor(h, x, z, dw, { frame = 0xe9dfcf, dh = h - 0.25, y0 = 0.02, middle = true } = {}) {
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.035, dh, dw),
@@ -1266,6 +1364,7 @@ export function buildScene() {
     const extra = furnish(id, g, r, inspectionTargets);
     if (extra?.photo) rooms[id].photo = extra.photo;
     if (extra?.speakingPic) rooms[id].speakingPic = extra.speakingPic;
+    if (extra?.magazine) rooms[id].magazine = extra.magazine;
     if (extra?.projectPicks) projectPicks.push(...extra.projectPicks);
     if (extra?.projectDisplays) projectDisplays.push(...extra.projectDisplays);
     if (extra?.trophyPicks) trophyPicks.push(...extra.trophyPicks);
@@ -1280,7 +1379,7 @@ export function buildScene() {
   for (const y of [-0.96, 0]) for (const x of [BASE.x0, BASE.x1]) for (const z of [BASE.z0, BASE.z1]) outline.push(new THREE.Vector3(x, y, z));
   for (const r of Object.values(ROOMS)) for (const sx of [-1, 1]) for (const sz of [-1, 1]) outline.push(new THREE.Vector3(r.cx + sx * r.w / 2, r.h, r.cz + sz * r.d / 2));
   const cellar = buildCellar(scene, occluders);
-  return { scene, rooms, outline, center: new THREE.Vector3(bx, 0.3, bz), cellar, occluders, photo: rooms.about.photo, speakingPhoto: rooms.writing?.speakingPic, projectPicks, trophyPicks, storyPicks, albumPicks, albumBook, enterprise, globe, inspectionTargets, projectDisplays };
+  return { scene, rooms, outline, center: new THREE.Vector3(bx, 0.3, bz), cellar, occluders, photo: rooms.about.photo, speakingPhoto: rooms.writing?.speakingPic, natureMagazine: rooms.writing?.magazine || null, projectPicks, trophyPicks, storyPicks, albumPicks, albumBook, enterprise, globe, inspectionTargets, projectDisplays };
 }
 
 // Furniture positions, in room coordinates (origin = room centre). Shared by furnish() and HOTSPOTS.
@@ -2227,11 +2326,18 @@ function furnish(id, g, r, inspectionTargets) {
     );
     tableMic(g, tx + 0.28, 0.47, tz - 0.05);
     inspect('signal', [paperBase, sheet], -0.10, 0.85);
+    const tableBooks = booksByAnchor['writing-table-top'];
+    if (tableBooks?.[0]) {
+      const tableBook = placeCatalogBook(g, tableBooks[0], 0.135, 0.028, 0.20, tx + 0.29, 0.47, tz + 0.19, 'horizontal');
+      tableBook.rotation.y = -0.18;
+    }
     podcastArmchair(g, tx - 1.0, tz - 0.15, 0.6);
     podcastArmchair(g, tx + 1.0, tz - 0.15, -0.6);
     loungeFloorLamp(g, ...L.lamp);
     const shelf = writingDisplayShelf(g, L.shelf[0], L.shelf[1], L.shelf[2]);
     inspect('writingShelf', [shelf], -0.18, 0.30, true);
+    const magazine = natureMagazine(shelf, 0.095, 0.365, 0.025, -0.09);
+    inspect('natureArticle', [magazine], -0.08, 0.68);
     const protein = proteinSculpture(shelf, -0.39, 1.0, 0.02);
     inspect('protein', [protein], -0.14, 0.32);
     const paperRots = [0.018, -0.024, 0.014, -0.018, 0.022];
@@ -2242,7 +2348,7 @@ function furnish(id, g, r, inspectionTargets) {
     });
     const speakingPic = standingPicture(g, 'writing-shelf-1', ...L.speaking, -0.12, 0.78);
     loungeFern(g, -RW / 2 + 0.47, RD / 2 - 0.54);
-    return { projectPicks, speakingPic };
+    return { projectPicks, speakingPic, magazine };
   }
 }
 

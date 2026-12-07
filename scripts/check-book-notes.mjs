@@ -225,6 +225,10 @@ const additionalApprovedNotes = {
   "we-are-legion-we-are-bob": {
     "en": "Just fun science fiction built around the idea of a conscious von Neumann machine. Sometimes quite funny, with the lingering question of how much of this could actually be possible.",
     "de": "Einfach unterhaltsame Science-Fiction rund um die Idee einer bewussten Von-Neumann-Maschine. Manchmal ziemlich lustig - und mit der Frage im Hinterkopf, wie viel davon tatsächlich möglich sein könnte."
+  },
+  "messy-jobs": {
+    "en": "Currently on my table. Using many real-world examples — including doctors and nurses — it looks at the economics of AI beyond the usual job-replacement debate: when cognitive expertise becomes abundant while physical, social, and emotional work stays scarce, hierarchies and pay shift.",
+    "de": "Liegt gerade auf meinem Tisch. Anhand vieler Praxisbeispiele – darunter Ärzte und Pflege – schaut das Buch jenseits der üblichen Jobabbau-Debatte auf die Ökonomie von KI: Wenn kognitives Fachwissen reichlich verfügbar wird, während physische, soziale und emotionale Arbeit knapp bleibt, verschieben sich Hierarchien und Bezahlung."
   }
 };
 for (const [id, notes] of Object.entries(additionalApprovedNotes)) {
@@ -252,8 +256,16 @@ for (const [id, asin] of Object.entries({ 'thinking-fast-and-slow':'B00555X8OA',
   assert(url.pathname.includes('/dp/' + asin)); assert.equal(url.searchParams.get('tag'), 'aiinmedicine-21');
 }
 
-for (const [id, asin] of Object.entries({"red-plenty":"B0044DEFSC","a-very-short-history-of-life-on-earth":"B08ZNLMCX5","the-wandering-earth":"B0BPCQHNDB","the-master-and-margarita":"B0FV27MJYK","we-are-legion-we-are-bob":"B01LWAESYQ","fathers-and-sons":"B005RBUKK2","the-wright-brothers":"B00LD1RWP6","bloodlands":"B005G37SBK","guns-germs-and-steel":"B06X1CT33R","predictably-irrational":"B002RI9QJE","the-innovators-dilemma":"B012BLTM6I"})) {
+for (const [id, asin] of Object.entries({"red-plenty":"B0044DEFSC","a-very-short-history-of-life-on-earth":"B08ZNLMCX5","the-wandering-earth":"B0BPCQHNDB","the-master-and-margarita":"B0FV27MJYK","we-are-legion-we-are-bob":"B01LWAESYQ","fathers-and-sons":"B005RBUKK2","the-wright-brothers":"B00LD1RWP6","bloodlands":"B005G37SBK","guns-germs-and-steel":"B06X1CT33R","predictably-irrational":"B002RI9QJE","the-innovators-dilemma":"B012BLTM6I","messy-jobs":"B0H4495X34"})) {
   const url = new URL(books.find(b => b.id === id).amazonUrl);
   assert(url.pathname.includes('/dp/' + asin), id + ' supplied destination');
   assert.equal(url.searchParams.get('tag'), 'aiinmedicine-21', id + ' affiliate tag');
+}
+const messyJobs = books.find(b => b.id === 'messy-jobs');
+assert.deepEqual(messyJobs.placement, { anchor: 'writing-table-top', orientation: 'horizontal', order: 1 });
+for (const lang of ['en', 'de']) {
+  const ctx = { font: '', measureText(text) { const size = Number(this.font.match(/([\d.]+)px/)?.[1] || 16); return { width: [...text].length * size * .56 }; } };
+  const layout = personalNoteLayout(ctx, messyJobs, lang, 1024, Math.round(1024 / (.135 / .20)));
+  assert.equal(layout.blocks.at(-1).lines.join(' '), messyJobs.personalNote[lang], 'messy-jobs complete note');
+  assert(layout.bottom <= layout.limit, 'messy-jobs note fits above Amazon link');
 }

@@ -1,6 +1,6 @@
 # Books: source, interactions and maintenance
 
-Status: bilingual personal reading notes, 2026-11-23. The catalog contains 27 selected English editions: 16 in About Me, 11 in Writing & Speaking. See `src/data/books.json` for the authoritative title, author, ISBN, room, placement, summaries and image status.
+Status: bilingual personal reading notes, 2026-12-07. The catalog contains 28 selected English editions: 16 in About Me, 12 in Writing & Speaking. See `src/data/books.json` for the authoritative title, author, ISBN, room, placement, summaries and image status.
 
 ## Cover provenance and remaining work
 
@@ -38,6 +38,7 @@ The source is not a licence. Hachette asks for permission for book-cover reprodu
 | Guns, Germs, and Steel | 9780393317558 | writing | open-library-image-edition-matched | [edition](https://openlibrary.org/books/OL24732786M/Guns_Germs_and_Steel) · [image](https://covers.openlibrary.org/b/isbn/9780393317558-L.jpg?default=false) | Open Library image; underlying cover rights not independently established. |
 | Predictably Irrational | 9780061353246 | writing | open-library-image-edition-matched | [edition](https://books.google.com/books?vid=ISBN9780061353246) · [image](https://covers.openlibrary.org/b/isbn/9780061353246-L.jpg?default=false) | Open Library image; underlying cover rights not independently established. |
 | The Innovator’s Dilemma | 9781633691780 | writing | open-library-image-edition-matched | [edition](https://store.hbr.org/product/the-innovator-s-dilemma-with-a-new-foreword-when-new-technologies-cause-great-firms-to-fail/10706) · [image](https://covers.openlibrary.org/b/isbn/9781633691780-L.jpg?default=false) | Open Library image; underlying cover rights not independently established. |
+| Messy Jobs: The Work That AI Cannot Reach | 9798995221906 | writing | user-supplied-edition-matched | [edition](https://www.amazon.de/-/en/dp/B0H4495X34) · owner-supplied front cover | User supplied cover image; underlying cover artwork rights not independently established. |
 
 ## Assets and loading
 

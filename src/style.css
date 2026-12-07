@@ -329,6 +329,12 @@ html:not(.js) .room-jumps, html.static .room-jumps { display: none; }
 .pop-img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r1); }
 .pop-title { font-size: var(--t3); line-height: 1.15; color: var(--petrol); padding-right: var(--s5); }
 .pop-text { font-size: var(--t1); line-height: 1.35; color: var(--ink); }
+.pop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s2); }
+.pop-actions[hidden] { display: none; }
+.pop-action-link { display: inline-flex; align-items: center; min-height: var(--h2); padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-full); background: var(--surface); color: var(--petrol); font-size: var(--t1); font-weight: 600; text-decoration: none; }
+.pop-action-link:hover, .pop-action-link:focus-visible { border-color: var(--petrol); color: var(--brass-ink); }
+.pop-action-primary { background: var(--petrol); border-color: var(--petrol); color: var(--paper); }
+.pop-action-primary:hover, .pop-action-primary:focus-visible { background: var(--brass-ink); border-color: var(--brass-ink); color: var(--paper); }
 .pop-card.rack-card { width: min(calc(var(--s7) * 3), calc(100% - var(--s4))); }
 .pop-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .pop-timeline li { display: grid; grid-template-columns: var(--s6) minmax(0,1fr); gap: var(--s2); align-items: baseline; padding: var(--s2) 0; border-top: 1px solid var(--line); font-size: var(--t1); line-height: 1.25; }

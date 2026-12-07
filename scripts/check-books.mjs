@@ -11,6 +11,7 @@ const capacity = {
   'writing-shelf-display-middle': 4,
   'writing-shelf-display-right-stack': 2,
   'writing-shelf-display-right-separate': 1,
+  'writing-table-top': 1,
   'about-cabinet-upper-left': 3,
   'about-cabinet-lower-left': 4,
   'about-cabinet-lower-right-stack': 3,
@@ -27,7 +28,7 @@ const isbnValid = isbn => {
 };
 
 if (catalogLanguage !== 'en') fail('catalogLanguage must be en');
-if (!Array.isArray(books) || books.length !== 27) fail('Expected 27 books');
+if (!Array.isArray(books) || books.length !== 28) fail('Expected 28 books');
 const ids = new Set(), slots = new Set(), roomCounts = { about: 0, writing: 0 };
 const placed = Object.fromEntries(Object.keys(capacity).map(k => [k, []]));
 for (const b of books) {
@@ -66,10 +67,10 @@ for (const b of books) {
   if (!b.summary?.en || !b.summarySourceUrl) fail('Missing neutral sourced summary: ' + b.id);
   if (b.amazonUrl && !/^https:\/\//.test(b.amazonUrl)) fail('Invalid Amazon URL: ' + b.id);
 }
-if (roomCounts.about !== 16 || roomCounts.writing !== 11) fail('Room counts mismatch');
+if (roomCounts.about !== 16 || roomCounts.writing !== 12) fail('Room counts mismatch');
 for (const [anchor, count] of Object.entries(capacity)) {
   if (placed[anchor].length !== count) fail('Missing shelf positions: ' + anchor);
 }
 if (books.find(b => b.id === 'the-wright-brothers')?.placement.anchor !== 'about-globe-adjacent')
   fail('The Wright Brothers must remain by the globe');
-console.log('Books checked: 27 English editions, 16 About Me / 11 Writing, ISBNs and slots valid.');
+console.log('Books checked: 28 English editions, 16 About Me / 12 Writing, ISBNs and slots valid.');

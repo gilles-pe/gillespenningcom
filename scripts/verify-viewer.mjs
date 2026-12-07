@@ -55,7 +55,7 @@ const covers = () => textureRequests.filter(r => r.url.includes('/books/'));
 const finishCover = suffix => { const request = covers().find(r => r.url.endsWith(suffix)); assert(request, `missing cover request ${suffix}`); const t = new Three.Texture({width:256,height:384}); request.onLoad(t); return t; };
 const catalog=testCatalog().books;
 assert.equal(covers().length, 0, 'Overview must not request any book covers');
-assert(!imageRequests.some(r => r.url.includes('/slots/') || r.url.includes('/models/article-') || r.url.includes('/models/antique-globe-map')), 'Overview must not eagerly load room slots, newspaper images, or globe map plates');
+assert(!imageRequests.some(r => r.url.includes('/slots/') || r.url.includes('/models/article-') || r.url.includes('/models/nature-crumbs') || r.url.includes('/models/antique-globe-map')), 'Overview must not eagerly load room slots, newspaper/magazine images, or globe map plates');
 const indexHtml = readFileSync('index.html', 'utf8');
 assert(indexHtml.includes('data-src="/reference-four-rooms.webp"') && !/\ssrc=["']\/reference-four-rooms\.webp["']/.test(indexHtml), 'Fallback image must use deferred data-src in index.html');
 draw();
@@ -64,11 +64,14 @@ assert.equal(covers().length, 0, 'Overview must still request zero book covers a
 assert.equal(imageRequests.filter(r => /\/slots\/.+-sm\.webp$/.test(r.url)).length, 10, 'Overview after first paint must load all 10 small slot thumbnails');
 assert.equal(imageRequests.filter(r => /\/models\/article-.+-sm\.webp$/.test(r.url)).length, 5, 'Overview after first paint must load all 5 small article previews');
 assert(imageRequests.some(r => r.url.endsWith('/models/antique-globe-map-sm.webp')), 'Overview after first paint must load small globe plate');
+assert(imageRequests.some(r => r.url.endsWith('/models/nature-crumbs-sm.webp')), 'Overview after first paint must load small Nature magazine preview');
 assert(!imageRequests.some(r => /\/slots\/(?!.*-sm\.webp$).*\.webp$/.test(r.url)), 'Overview must not load full-res slots');
 assert(!imageRequests.some(r => /\/models\/article-(?!.*-sm\.webp$).*\.webp$/.test(r.url)), 'Overview must not load full-res article images');
+assert(!imageRequests.some(r => r.url.endsWith('/models/nature-crumbs.webp')), 'Overview must not load full-res Nature magazine scan');
 assert(!imageRequests.some(r => r.url.endsWith('/models/antique-globe-map.webp')), 'Overview must not fetch 4K globe plate');
+assert.equal(api.debug.bookUI.getMesh('messy-jobs').material[2].color.getHexString(), 'f6f3ec', 'Messy Jobs must show warm-white Overview placeholder without cover fetch');
 // The physical book catalog is resolved from the scene, not decorative proxies.
-assert.equal(api.debug.bookUI.bookCount,27);
+assert.equal(api.debug.bookUI.bookCount,28);
 const wright=api.debug.bookUI.getMesh('the-wright-brothers');
 assert(wright && wright.isMesh);
 const initialWright=wright.position.clone();
@@ -125,10 +128,30 @@ assert.equal(unicorn.material[0].map,unicornSmall,'A failed large cover must lea
 assert(api.back());draw();
 assert(!api.debug.bookUI.isActive());
 assert(wright.position.distanceTo(initialWright)<1e-8);
-console.log('books: 27 real meshes, zoom-first, lift, face, BACK: passed');
+console.log('books: 28 real meshes, zoom-first, lift, face, BACK: passed');
 api.open('writing');draw();
 assert.equal(imageRequests.filter(r => /\/models\/article-(?!.*-sm\.webp$).*\.webp$/.test(r.url)).length, 5, 'Entering Writing & Speaking must load the 5 full-res Substack images');
+assert(imageRequests.some(r => r.url.endsWith('/models/nature-crumbs.webp')), 'Entering Writing & Speaking must load full-res Nature magazine scan');
 assert(imageRequests.some(r => r.url.endsWith('/slots/writing-shelf-1.webp')) && imageRequests.some(r => r.url.endsWith('/slots/writing-table-1.webp')), 'Entering Writing & Speaking must load its slot images');
+api.debug.inspect('natureArticle'); draw();
+assert.equal(api.debug.focusedKey, 'natureArticle', 'Clicking folded Nature magazine frames it');
+assert.equal(api.debug.popKey, 'natureArticle', 'Nature magazine opens its inspection card');
+{
+  const findClass = (el, cls) => {
+    if (!el) return null;
+    if (el.classList?.contains(cls)) return el;
+    for (const c of el.children || []) { const hit = findClass(c, cls); if (hit) return hit; }
+    return null;
+  };
+  const popActionsEl = findClass(stage, 'pop-actions');
+  assert(popActionsEl && !popActionsEl.hidden && popActionsEl.children.length === 2, 'Nature card renders download and source links');
+  assert.equal(popActionsEl.children[0].download, 'Ted-Chiang-Catching-Crumbs-DE-EN.html');
+  assert(popActionsEl.children[0].href.endsWith('downloads/Ted-Chiang-Catching-Crumbs-DE-EN.html'));
+  assert.equal(popActionsEl.children[1].href, 'https://www.nature.com/articles/35014679');
+  assert(api.closeNote()); draw();
+  assert.equal(api.debug.popKey, null);
+  assert.equal(api.debug.focusedKey, null);
+}
 assert.equal(covers().filter(r=>r.url.includes('factfulness/cover-sm')).length,1,'Only small covers for newly entered room load');
 const standing=api.debug.bookUI.getMesh('factfulness');
 const standingStart=standing.position.clone();
@@ -712,7 +735,7 @@ api.open(null); draw();
 {
   const allMeshes = [];
   api.debug.scene.traverse(o => { if (o.isMesh && o.userData.bookId) allMeshes.push(o); });
-  assert.equal(allMeshes.length, 27, 'all catalog books exist exactly once');
+  assert.equal(allMeshes.length, 28, 'all catalog books exist exactly once');
   const sceneModule = cache.get(resolve('src/scene.js')).namespace;
   for (const b of catalog) {
     const matches = allMeshes.filter(m => m.userData.bookId === b.id);
@@ -789,7 +812,7 @@ api.open(null); draw();
   assert(link.hidden, 'keyboard link hides on return');
   assert(mesh.position.distanceTo(origin) < 1e-8);
   api.setLanguage('en'); api.open(null); draw();
-  console.log('Catalog audit: 27 unique meshes, correct rooms/order/faces; approved bilingual back, language switching, disposal and return: passed');
+  console.log('Catalog audit: 28 unique meshes, correct rooms/order/faces; approved bilingual back, language switching, disposal and return: passed');
 }
 
 {

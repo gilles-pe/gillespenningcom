@@ -1085,6 +1085,51 @@
         "usageRights": "Open Library image; underlying cover rights not independently established.",
         "checkedAt": "2026-11-22"
       }
+    },
+    {
+      "id": "messy-jobs",
+      "title": "Messy Jobs: The Work That AI Cannot Reach",
+      "author": "Luis Garicano, Jin Li, Yanhui Wu",
+      "editionLanguage": "en",
+      "room": "writing",
+      "placement": {
+        "anchor": "writing-table-top",
+        "orientation": "horizontal",
+        "order": 1
+      },
+      "isbn13": "9798995221906",
+      "amazonUrl": "https://www.amazon.de/-/en/dp/B0H4495X34?tag=aiinmedicine-21",
+      "coverImage": null,
+      "personalNote": {
+        "en": "Currently on my table. Using many real-world examples — including doctors and nurses — it looks at the economics of AI beyond the usual job-replacement debate: when cognitive expertise becomes abundant while physical, social, and emotional work stays scarce, hierarchies and pay shift.",
+        "de": "Liegt gerade auf meinem Tisch. Anhand vieler Praxisbeispiele – darunter Ärzte und Pflege – schaut das Buch jenseits der üblichen Jobabbau-Debatte auf die Ökonomie von KI: Wenn kognitives Fachwissen reichlich verfügbar wird, während physische, soziale und emotionale Arbeit knapp bleibt, verschieben sich Hierarchien und Bezahlung."
+      },
+      "editionSourceUrl": "https://www.amazon.de/-/en/dp/B0H4495X34",
+      "coverImageStatus": "user-supplied-edition-matched",
+      "backSurface": "generated",
+      "spineSurface": "generated",
+      "backImage": null,
+      "spineImage": null,
+      "summary": {
+        "en": "Using organizational economics, the authors explain why AI automates isolated tasks while jobs built from human judgment, coordination, and trust remain resilient."
+      },
+      "summarySourceUrl": "https://www.upriverpress.com/",
+      "coverImages": {
+        "small": "/books/messy-jobs/cover-sm.webp",
+        "large": "/books/messy-jobs/cover-lg.webp"
+      },
+      "jacketPalette": [
+        "#f6f3ec",
+        "#18181b",
+        "#2e7d52"
+      ],
+      "coverResearch": {
+        "editionSourceUrl": "https://www.amazon.de/-/en/dp/B0H4495X34",
+        "imageSourceUrl": "owner-supplied-front-cover",
+        "visualReview": "Owner-supplied English front cover visually checked against title, subtitle (The Work That AI Cannot Reach), authors (Luis Garicano, Jin Li, Yanhui Wu) and ISBN 9798995221906.",
+        "usageRights": "User supplied cover image; underlying cover artwork rights not independently established.",
+        "checkedAt": "2026-12-07"
+      }
     }
   ]
 }

@@ -142,14 +142,17 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
         if (!mesh) continue;
         mesh.updateWorldMatrix(true, false);
         box.setFromObject(mesh).getCenter(itemCenter);
-        items.push({ id: book.id, minY: box.min.y, x: itemCenter.x });
+        items.push({ id: book.id, zone: book.placement.anchor === 'writing-table-top' ? 1 : 0, minY: box.min.y, x: itemCenter.x });
       }
-      items.sort((a, b) => b.minY - a.minY);
+      items.sort((a, b) => (a.zone - b.zone) || (b.minY - a.minY));
       const tiers = [];
       for (const item of items) {
         const tier = tiers.at(-1);
-        if (!tier || tier.topY - item.minY > 0.18) tiers.push({ topY: item.minY, items: [item] });
-        else tier.items.push(item);
+        if (!tier || tier.zone !== item.zone || tier.topY - item.minY > 0.18) {
+          tiers.push({ zone: item.zone, topY: item.minY, items: [item] });
+        } else {
+          tier.items.push(item);
+        }
       }
       byRoom[room] = tiers.flatMap(tier =>
         tier.items
@@ -632,7 +635,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
     || (roomId === 'writing' && SOCIAL_CARDS.has(key))
     || (roomId === 'about' && ABOUT_CARDS.has(key))
     || inspectionTargets.some(target => target.room === roomId && target.key === key);
-  let popEl = null, popBody = null, popImg = null, popTitle = null, popText = null, popMore = null, popTimeline = null, popClose = null, shipActions = null;
+  let popEl = null, popBody = null, popImg = null, popTitle = null, popText = null, popMore = null, popTimeline = null, popClose = null, shipActions = null, popActions = null;
   let popKey = null, popTimer = null;
   const projectOrder = ['wimmelbild', 'monitor', 'praxisfaden', 'hdrg', 'elbstrand'];
   const projectKeys = new Set(projectOrder);
@@ -789,6 +792,8 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
     shipActions.hidden = !isShip;
     labelShipAction(shipActions.children[0], shipCopy.inspect, 'inspect');
     labelShipAction(shipActions.children[1], shipCopy.warp, 'warp');
+    popActions.replaceChildren();
+    popActions.hidden = true;
     popMore.hidden = popKey !== 'story';
     if (popKey === 'story') {
       const title = t(curLang, 'model.spots.story');
@@ -839,6 +844,26 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
     }
     if (data.href) popBody.href = data.href;
     else popBody.removeAttribute('href');
+    if (data.downloadHref || data.sourceHref) {
+      if (data.downloadHref) {
+        const dl = document.createElement('a');
+        dl.className = 'pop-action-link pop-action-primary';
+        dl.href = `${import.meta.env.BASE_URL}${data.downloadHref}`;
+        dl.download = data.downloadName || '';
+        dl.textContent = `${data.downloadLabel} ↓`;
+        popActions.append(dl);
+      }
+      if (data.sourceHref) {
+        const src = document.createElement('a');
+        src.className = 'pop-action-link';
+        src.href = data.sourceHref;
+        src.target = '_blank';
+        src.rel = 'noopener noreferrer';
+        src.textContent = `${data.sourceLabel} ↗`;
+        popActions.append(src);
+      }
+      popActions.hidden = false;
+    }
   }
   // The same inspection path serves furniture, projects and the miniatures.
   function inspectionFor(key) {
@@ -950,7 +975,8 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
         });
         shipActions.append(action);
       }
-      popEl.append(popClose, popBody, shipActions);
+      popActions = document.createElement('div'); popActions.className = 'pop-actions'; popActions.hidden = true;
+      popEl.append(popClose, popBody, shipActions, popActions);
       stage.append(popEl);
       observer.observe(popEl);
     }

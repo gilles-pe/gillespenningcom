@@ -113,19 +113,20 @@ not per room; only their position follows the room (the wall pictures of the AI 
 | `writing-shelf-1` | Writing & Speaking | framed photo of Gilles speaking in the bookshelf’s right corner (clickable) | 3:4 portrait | 768 x 1024 px |
 | `about-wall-1` | About Me | framed running photo on back wall (clickable) | 3:4 portrait | 900 x 1200 px |
 
-### Interactive Photo Album (About Me desk, D-039)
-Images live in `public/album/photo-<1..7>.webp` (max width 1024 px, 80% WebP quality, ~50–144 KB):
+### Interactive Photo Album (About Me desk, D-039, D-077)
+Images live in `public/album/photo-<1..18>.webp` (max width 1024 px, 80% WebP quality, 18 photographs in the current album):
 - D-054: The closed desk album is larger and reads as a physical book: cloth/leather grain, ribbed spine, visible page edges, bookmark, restrained corner details and a mounted real photo on its cover. The entire object opens the album when clicked in About Me.
 - D-055 supersedes the open-book layout of D-054: two landscape photos share a page, each with its caption; portrait photos receive a page of their own. Group consecutive landscape images in pairs, flushing a partial pair before any portrait. Keep images uncropped and make each photo clickable to open a larger view. Escape closes the large photo first, then the album.
 - D-057: Keep two facing pages and a visible spine at all viewport widths, including phones. The mobile book is centred and height-limited to retain the silhouette of an open book. Previous/next buttons, horizontal swipes and arrow keys turn a whole spread without wrapping; the subtle motion respects reduced-motion settings. Small photos remain directly enlargable.
-- The current seven photos are all landscape, so they occupy four pages (2 + 2 + 2 + 1); a future portrait requires `orientation: 'portrait'` in its language metadata.
-- `photo-1.webp`: River Elbe & container giant (Hamburg)
-- `photo-2.webp`: Rainbow over historic Speicherstadt (Hamburg)
-- `photo-3.webp`: Harbor reflections in puddle at Dockland (Hamburg)
-- `photo-4.webp`: Köhlbrandbrücke with runners (Hamburg Marathon)
-- `photo-5.webp`: Ponte Dom Luís I at golden sunset (Porto)
-- `photo-6.webp`: Ever Acme container mega-ship arriving in port (Hamburg)
-- `photo-7.webp`: Quiet sunset with tree, bench, and hiking signpost
+- Original opening photos include:
+  - `photo-1.webp`: River Elbe & container giant (Hamburg)
+  - `photo-2.webp`: Rainbow over historic Speicherstadt (Hamburg)
+  - `photo-3.webp`: Harbor reflections in puddle at Dockland (Hamburg)
+  - `photo-4.webp`: Köhlbrandbrücke with runners (Hamburg Marathon)
+  - `photo-5.webp`: Ponte Dom Luís I at golden sunset (Porto)
+  - `photo-6.webp`: Ever Acme container mega-ship arriving in port (Hamburg)
+  - `photo-7.webp`: Quiet sunset with tree, bench, and hiking signpost
+- Additional photos (`photo-8.webp` to `photo-18.webp`) follow the same WebP export rules and bilingual metadata structure (`orientation: 'portrait'` if portrait) in `src/content.js`.
 
 ### Server rack timeline (AI & Digital Health, D-056)
 Five distinct physical modules climb from bottom to top: Telemedicine 2004, Digital OR 2008, System Integration 2018, Longitudinal Data & Wearables 2023, AI & Startup 2024. Printed years and restrained cues make the chronology visible at close range. The whole rack opens a bilingual preview card with the five legible labels and no external destination. The preview remains open until dismissed so a visitor can read it. The room overview relies on shape and rhythm; tiny lettering is not expected to be readable there.
@@ -133,8 +134,9 @@ Five distinct physical modules climb from bottom to top: Telemedicine 2004, Digi
 Rules:
 - Pictures are drawn unlit (not tone-mapped), so they show the brightness of the file (D-022).
 - Format is WebP. Wrong aspect ratios are cropped to fit (centre crop), not stretched.
-- Keep files small (aim for under 200 KB each).
+- Keep files small (aim for under 200 KB each) and generate Overview previews via `node scripts/make-overview-thumbs.mjs` (`*-sm.webp`, max 256 px, WebP q78). Overview fetches only `-sm.webp` after the first paint (`loadOverviewAssets()`); entering a room upgrades to `<slot>.webp` (`loadRoomAssets(room)`), disposes the `-sm` texture, guards against late `-sm` loads, and falls back to `<slot>.webp` if a `-sm.webp` is absent (D-144).
 - A new picture surface needs a row here and an entry in `SLOTS` in `src/scene.js`.
+- Follow the cross-project visual and export rules in `docs/brand/GP_CI_Master_2026.md` Section 6.
 
 ### Image style brief
 For generated or supplied images:

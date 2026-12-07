@@ -1,7 +1,7 @@
 {
   "title": "Gilles Penning Cross-Project CI",
-  "version": "1.2",
-  "date": "2026-11-26",
+  "version": "1.3",
+  "date": "2026-12-07",
   "status": "proposed-shared-contract-not-deployed",
   "domains": {
     "portfolio": "gillespenning.com",
@@ -165,7 +165,15 @@
     ],
     "portfolio": "warm editorial photographic/model-world style",
     "monitor": "clean factual evidence chart graphics",
-    "wimmel": "vibrant highly detailed colorful narrative atlas; preserve hotspots"
+    "wimmel": "vibrant highly detailed colorful narrative atlas; preserve hotspots",
+    "delivery": {
+      "format": "webp",
+      "overview_thumb_max_px": 256,
+      "overview_thumb_quality": 78,
+      "full_target_max_kb": 200,
+      "progressive_two_stage": true,
+      "dispose_replaced_gpu_textures": true
+    }
   },
   "motion_ms": {
     "controls": 200,
@@ -191,6 +199,14 @@
     "https://github.com/gilles-pe/medizin-wimmelbild"
   ],
   "changelog": [
+    {
+      "version": "1.3",
+      "date": "2026-12-07",
+      "changes": [
+        "Added Section 6E image creation, sharp WebP export (< 200 KB), and two-stage progressive *-sm.webp delivery standard with GPU texture disposal and race protection.",
+        "Added image.delivery specification block to GP_CI_Tokens_2026.json."
+      ]
+    },
     {
       "version": "1.2",
       "date": "2026-11-26",

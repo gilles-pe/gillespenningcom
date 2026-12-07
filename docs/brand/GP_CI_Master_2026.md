@@ -11,7 +11,7 @@
 ---
 
 # Gilles Penning - Cross-Project Corporate Identity / Design System
-Version: 1.2 | 26 November 2026 | AI-ready specification (see Section 14 Changelog)
+Version: 1.3 | 7 December 2026 | AI-ready specification (see Section 14 Changelog)
 
 ## 0. Scope and status
 Applies to `gillespenning.com`, `ai.gillespenning.com`, and `wimmelbild.gillespenning.com`, including future webpages, charts, presentations, generated images, editorial graphics and Three.js scenes. This is a **proposed shared design contract derived from the current GitHub code**, not an assertion that all projects already implement every proposed token. Existing assets, layouts, evidence and interactions are not to be replaced automatically.
@@ -143,6 +143,14 @@ No over-glowing edges, rainbow refractions, excessive saturate, opaque white blu
 - Legends, axes and evidence distinctions must remain testable, non-deceptive and legible. Do not invent numbers, smooth incomparable benchmarks together, or use an illustration to imply verified patient outcomes.
 - Color must never be the sole carrier of meaning: add explicit labels/line styles/symbols.
 
+### E. Practical image creation, export & progressive delivery workflow (v1.3)
+1. **Creation & briefing:** Pick one visual language per series, generate/crop directly to the target aspect ratio, and leave quiet negative space wherever real HTML text overlays an image. Keep UI copy, watermarks, fake data, and glossy/neon stock-AI clichés out of generated artwork.
+2. **Local WebP export (`sharp`):** Convert and downsize every photographic/illustrated asset to WebP (typically q78–84, targeting `< 200 KB` for full-resolution slots and editorial photos); never serve raw multi-MB PNG/JPG uploads directly.
+3. **Two-stage progressive delivery (`-sm.webp`):**
+   - For rich 3D overviews and previews, generate lightweight `*-sm.webp` thumbnails (`≤256 px`, q78 for slots; `192 px` wide, q76 for miniature broadsheet cards; ~`3–16 KB` each) and load them asynchronously **after first paint** so startup renders immediately.
+   - Upgrade to full-resolution assets lazily per entered room or opened inspection view, disposing replaced GPU textures (`prev?.dispose()`), guarding against slow `-sm` responses overwriting full-res textures, and falling back to the full asset if `-sm.webp` is absent.
+   - Bound GPU caches (`cover-lg.webp` and `ensureBookBack` LRU caps) and defer off-screen/fallback images (`data-src`) until actually needed.
+
 ## 7. UI components
 | Element | Design rule |
 | --- | --- |
@@ -196,6 +204,10 @@ No over-glowing edges, rainbow refractions, excessive saturate, opaque white blu
 Use `GP_CI_Tokens_2026.json` for semantic values and `GP_CI_Tokens_2026.css` for starter tokens. The CSS starter is **not** a drop-in replacement for any current project's existing stylesheets.
 
 ## 14. Changelog
+
+### v1.3 — 2026-12-07
+- Added **Section 6E (Practical image creation, export & progressive delivery workflow)** documenting standard visual briefing, local `sharp` WebP optimization (`q78–84`, `< 200 KB`), two-stage post-first-paint `*-sm.webp` overview thumbnails (`≤256 px` / `192 px`, ~`3–16 KB`), lazy room/focus full-resolution upgrades, explicit GPU texture disposal, late-small race protection, bounded LRU caches, and deferred `data-src` fallbacks (`D-138`, `D-141`, `D-144`).
+- Updated `GP_CI_Tokens_2026.json` (`version: "1.3"`, `image.delivery` metadata).
 
 ### v1.2 — 2026-11-26
 - Established **both** sans-serif typefaces as intentional, co-equal roles rather than deprecating `Source Sans 3`:

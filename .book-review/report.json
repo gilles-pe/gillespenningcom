@@ -1,0 +1,18 @@
+{
+  "source": "808efa74dabdd1da97a50e64e9f7ed8c5106e52e",
+  "live": true,
+  "checks": [
+    {
+      "device": "desktop",
+      "live": true,
+      "en": true,
+      "de": true
+    },
+    {
+      "device": "mobile",
+      "live": true,
+      "en": true,
+      "de": true
+    }
+  ]
+}

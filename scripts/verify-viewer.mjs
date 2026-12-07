@@ -64,10 +64,9 @@ assert.equal(covers().length, 0, 'Overview must still request zero book covers a
 assert.equal(imageRequests.filter(r => /\/slots\/.+-sm\.webp$/.test(r.url)).length, 10, 'Overview after first paint must load all 10 small slot thumbnails');
 assert.equal(imageRequests.filter(r => /\/models\/article-.+-sm\.webp$/.test(r.url)).length, 5, 'Overview after first paint must load all 5 small article previews');
 assert(imageRequests.some(r => r.url.endsWith('/models/antique-globe-map-sm.webp')), 'Overview after first paint must load small globe plate');
-assert(imageRequests.some(r => r.url.endsWith('/models/nature-crumbs-sm.webp')), 'Overview after first paint must load small Nature magazine preview');
+assert(!imageRequests.some(r => r.url.includes('/models/nature-crumbs') || r.url.includes('/downloads/')), 'Overview must not request any Nature scan or download');
 assert(!imageRequests.some(r => /\/slots\/(?!.*-sm\.webp$).*\.webp$/.test(r.url)), 'Overview must not load full-res slots');
 assert(!imageRequests.some(r => /\/models\/article-(?!.*-sm\.webp$).*\.webp$/.test(r.url)), 'Overview must not load full-res article images');
-assert(!imageRequests.some(r => r.url.endsWith('/models/nature-crumbs.webp')), 'Overview must not load full-res Nature magazine scan');
 assert(!imageRequests.some(r => r.url.endsWith('/models/antique-globe-map.webp')), 'Overview must not fetch 4K globe plate');
 assert.equal(api.debug.bookUI.getMesh('messy-jobs').material[2].color.getHexString(), 'f6f3ec', 'Messy Jobs must show warm-white Overview placeholder without cover fetch');
 // The physical book catalog is resolved from the scene, not decorative proxies.
@@ -131,11 +130,17 @@ assert(wright.position.distanceTo(initialWright)<1e-8);
 console.log('books: 28 real meshes, zoom-first, lift, face, BACK: passed');
 api.open('writing');draw();
 assert.equal(imageRequests.filter(r => /\/models\/article-(?!.*-sm\.webp$).*\.webp$/.test(r.url)).length, 5, 'Entering Writing & Speaking must load the 5 full-res Substack images');
-assert(imageRequests.some(r => r.url.endsWith('/models/nature-crumbs.webp')), 'Entering Writing & Speaking must load full-res Nature magazine scan');
 assert(imageRequests.some(r => r.url.endsWith('/slots/writing-shelf-1.webp')) && imageRequests.some(r => r.url.endsWith('/slots/writing-table-1.webp')), 'Entering Writing & Speaking must load its slot images');
+const magGroup = api.debug.inspectionTargets.find(t => t.room === 'writing' && t.key === 'natureArticle')?.objects[0];
+const magOrigin = magGroup.position.clone();
 api.debug.inspect('natureArticle'); draw();
 assert.equal(api.debug.focusedKey, 'natureArticle', 'Clicking folded Nature magazine frames it');
 assert.equal(api.debug.popKey, 'natureArticle', 'Nature magazine opens its inspection card');
+assert(!imageRequests.some(r => r.url.includes('/models/nature-crumbs') || r.url.includes('/downloads/')), 'Nature magazine uses procedural editorial art and links externally without scan/download files');
+assert(magGroup.position.z - magOrigin.z > 0.30, 'Folded Nature magazine must lift forward out of shelf into hand');
+for (let i = 0; i < 6; i++) stage.fire('wheel', { deltaX: 0, deltaY: -150, deltaMode: 0, preventDefault() {} });
+draw();
+assert(api.debug.goal.dist < 0.7, 'Wheel zoom while holding Nature magazine zooms closer than standard DMIN');
 {
   const findClass = (el, cls) => {
     if (!el) return null;
@@ -144,13 +149,13 @@ assert.equal(api.debug.popKey, 'natureArticle', 'Nature magazine opens its inspe
     return null;
   };
   const popActionsEl = findClass(stage, 'pop-actions');
-  assert(popActionsEl && !popActionsEl.hidden && popActionsEl.children.length === 2, 'Nature card renders download and source links');
-  assert.equal(popActionsEl.children[0].download, 'Ted-Chiang-Catching-Crumbs-DE-EN.html');
-  assert(popActionsEl.children[0].href.endsWith('downloads/Ted-Chiang-Catching-Crumbs-DE-EN.html'));
-  assert.equal(popActionsEl.children[1].href, 'https://www.nature.com/articles/35014679');
+  assert(popActionsEl && !popActionsEl.hidden && popActionsEl.children.length === 1, 'Nature card renders single link to official Nature article');
+  assert(!popActionsEl.children[0].download, 'No copyrighted file download link rendered');
+  assert.equal(popActionsEl.children[0].href, 'https://www.nature.com/articles/35014679');
   assert(api.closeNote()); draw();
   assert.equal(api.debug.popKey, null);
   assert.equal(api.debug.focusedKey, null);
+  assert(magGroup.position.distanceTo(magOrigin) < 1e-6, 'Closing Nature magazine returns it cleanly to shelf origin');
 }
 assert.equal(covers().filter(r=>r.url.includes('factfulness/cover-sm')).length,1,'Only small covers for newly entered room load');
 const standing=api.debug.bookUI.getMesh('factfulness');

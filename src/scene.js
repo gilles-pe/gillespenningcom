@@ -1016,32 +1016,107 @@ function natureMagazine(parent, x, y, z, rotY = -0.09) {
 
   let magTier = 'none';
   let currentTex = null;
+  const SANS = "'Fira Sans', system-ui, sans-serif";
 
-  function drawPage(ctx, scale, scanImg, texture) {
+  // Procedural editorial homage only: title, author, citation, geometric motif and abstract bars (no copyrighted text or scan).
+  function drawPage(ctx, scale, texture) {
     ctx.save();
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
     // Warm magazine white background
     ctx.fillStyle = '#fbfaf7';
-    ctx.fillRect(0, 0, 768, 1024);
+    ctx.fillRect(0, 0, 1024, 1380);
 
-    if (scanImg.complete && scanImg.naturalWidth > 0) {
-      const pad = 6, fw = 768 - pad * 2, fh = 1024 - pad * 2;
-      const s = Math.min(fw / scanImg.naturalWidth, fh / scanImg.naturalHeight);
-      const dw = scanImg.naturalWidth * s, dh = scanImg.naturalHeight * s;
-      ctx.drawImage(scanImg, pad + (fw - dw) / 2, pad + (fh - dh) / 2, dw, dh);
-    } else {
-      ctx.fillStyle = '#f1efe8';
-      ctx.fillRect(24, 24, 720, 976);
+    // Top-right "futures" rubric
+    ctx.fillStyle = '#006835';
+    ctx.font = `700 22px ${SANS}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('futures', 968, 72);
+    ctx.fillRect(862, 82, 106, 4);
+
+    // Headline + factual citation byline
+    ctx.fillStyle = '#18181b';
+    ctx.textAlign = 'left';
+    ctx.font = `700 62px ${FONT}`;
+    ctx.fillText('Catching crumbs', 56, 154);
+    ctx.fillText('from the table', 56, 222);
+
+    ctx.fillStyle = '#006835';
+    ctx.fillRect(56, 246, 912, 3);
+    ctx.fillStyle = '#18181b';
+    ctx.font = `600 21px ${SANS}`;
+    ctx.fillText('Ted Chiang', 56, 282);
+    ctx.fillStyle = '#4b5563';
+    ctx.font = `400 18px ${SANS}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('Nature, Vol. 405 · 1 June 2000', 968, 282);
+
+    const drawColBars = (bx, startY, rows, width = 276) => {
+      ctx.fillStyle = '#b7b9bf';
+      for (let i = 0; i < rows; i++) {
+        const y = startY + i * 24;
+        const w = i % 7 === 6 ? width * 0.68 : i % 5 === 4 ? width * 0.88 : width;
+        ctx.fillRect(bx, y, w, 9);
+      }
+    };
+
+    // Left & middle abstract editorial columns + subtle column dividers
+    drawColBars(56, 324, 39, 276);
+    drawColBars(372, 324, 39, 276);
+    ctx.fillStyle = '#e5e2d9';
+    ctx.fillRect(353, 324, 1.5, 932);
+    ctx.fillRect(669, 324, 1.5, 932);
+
+    // Original minimalist geometric motif in top-right column
+    const gx = 828, gy = 482;
+    ctx.fillStyle = '#f1efe8';
+    ctx.fillRect(688, 324, 280, 316);
+    ctx.strokeStyle = '#dcd9d0';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(688, 324, 280, 316);
+    for (const [r, col, lw] of [[116, '#dcd9d0', 2], [86, '#006835', 2.5], [56, '#1e3a8a', 3]]) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, r, -Math.PI * 0.82, Math.PI * 0.62);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.arc(gx, gy, 11, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [dx, dy, c] of [[56, 0, '#1e3a8a'], [-60, -61, '#006835'], [38, 78, '#006835']]) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(gx + dx, gy + dy, 6, 0, Math.PI * 2);
+      ctx.fill();
     }
 
+    // Lower right column abstract bars
+    drawColBars(688, 672, 24, 280);
+
+    // Magazine folio footer with official Nature reference
+    ctx.fillStyle = '#dcd9d0';
+    ctx.fillRect(56, 1286, 912, 1.5);
+    ctx.fillStyle = '#4b5563';
+    ctx.font = `600 14px ${SANS}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('NATURE | VOL 405 | 1 JUNE 2000', 56, 1320);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.textAlign = 'center';
+    ctx.fillText('nature.com/articles/35014679', 536, 1320);
+    ctx.fillStyle = '#18181b';
+    ctx.textAlign = 'right';
+    ctx.fillText('517', 968, 1320);
+
     // Subtle curved left-fold shading & highlight gradient so the bent spine reads from above
-    const foldShade = ctx.createLinearGradient(0, 0, 64, 0);
+    const foldShade = ctx.createLinearGradient(0, 0, 84, 0);
     foldShade.addColorStop(0, 'rgba(24,24,27,0.13)');
     foldShade.addColorStop(0.375, 'rgba(255,255,255,0.08)');
     foldShade.addColorStop(1, 'rgba(24,24,27,0)');
     ctx.fillStyle = foldShade;
-    ctx.fillRect(0, 0, 64, 1024);
+    ctx.fillRect(0, 0, 84, 1380);
 
     ctx.restore();
     texture.needsUpdate = true;
@@ -1052,9 +1127,9 @@ function natureMagazine(parent, x, y, z, rotY = -0.09) {
     if (tier === 'large' && magTier === 'large') return;
     const isLarge = tier === 'large';
     const scale = isLarge ? 1 : 0.25;
-    const c = canvas(isLarge ? 768 : 192, isLarge ? 1024 : 256), ctx = c.getContext('2d');
+    const c = canvas(isLarge ? 1024 : 256, isLarge ? 1380 : 345), ctx = c.getContext('2d');
     const texture = tex(c);
-    texture.anisotropy = isLarge ? 8 : 4;
+    texture.anisotropy = isLarge ? 16 : 4;
     const prevTex = currentTex;
     currentTex = texture;
     magTier = tier;
@@ -1062,28 +1137,7 @@ function natureMagazine(parent, x, y, z, rotY = -0.09) {
     pageMat.map = texture;
     pageMat.needsUpdate = true;
     prevTex?.dispose();
-
-    const scanImg = new Image();
-    scanImg.decoding = 'async';
-    whenFont(() => { if (magTier === tier) drawPage(ctx, scale, scanImg, texture); });
-    scanImg.onload = () => {
-      if (magTier !== tier || !scanImg.naturalWidth) return;
-      drawPage(ctx, scale, scanImg, texture);
-      notifyAssetLoaded();
-    };
-    const fullSrc = `${import.meta.env.BASE_URL}models/nature-crumbs.webp`;
-    if (isLarge) {
-      scanImg.src = fullSrc;
-    } else {
-      let fellBack = false;
-      scanImg.onerror = () => {
-        if (!fellBack && magTier === tier) {
-          fellBack = true;
-          scanImg.src = fullSrc;
-        }
-      };
-      scanImg.src = `${import.meta.env.BASE_URL}models/nature-crumbs-sm.webp`;
-    }
+    whenFont(() => { if (magTier === tier) drawPage(ctx, scale, texture); });
     notifyAssetLoaded();
   }
 
@@ -1399,6 +1453,7 @@ export function buildScene() {
     const extra = furnish(id, g, r, inspectionTargets);
     if (extra?.photo) rooms[id].photo = extra.photo;
     if (extra?.speakingPic) rooms[id].speakingPic = extra.speakingPic;
+    if (extra?.magazine) rooms[id].magazine = extra.magazine;
     if (extra?.projectPicks) projectPicks.push(...extra.projectPicks);
     if (extra?.projectDisplays) projectDisplays.push(...extra.projectDisplays);
     if (extra?.trophyPicks) trophyPicks.push(...extra.trophyPicks);
@@ -1413,7 +1468,7 @@ export function buildScene() {
   for (const y of [-0.96, 0]) for (const x of [BASE.x0, BASE.x1]) for (const z of [BASE.z0, BASE.z1]) outline.push(new THREE.Vector3(x, y, z));
   for (const r of Object.values(ROOMS)) for (const sx of [-1, 1]) for (const sz of [-1, 1]) outline.push(new THREE.Vector3(r.cx + sx * r.w / 2, r.h, r.cz + sz * r.d / 2));
   const cellar = buildCellar(scene, occluders);
-  return { scene, rooms, outline, center: new THREE.Vector3(bx, 0.3, bz), cellar, occluders, photo: rooms.about.photo, speakingPhoto: rooms.writing?.speakingPic, projectPicks, trophyPicks, storyPicks, albumPicks, albumBook, enterprise, globe, inspectionTargets, projectDisplays };
+  return { scene, rooms, outline, center: new THREE.Vector3(bx, 0.3, bz), cellar, occluders, photo: rooms.about.photo, speakingPhoto: rooms.writing?.speakingPic, natureMagazine: rooms.writing?.magazine || null, projectPicks, trophyPicks, storyPicks, albumPicks, albumBook, enterprise, globe, inspectionTargets, projectDisplays };
 }
 
 // Furniture positions, in room coordinates (origin = room centre). Shared by furnish() and HOTSPOTS.
@@ -2382,7 +2437,7 @@ function furnish(id, g, r, inspectionTargets) {
     });
     const speakingPic = standingPicture(g, 'writing-shelf-1', ...L.speaking, -0.12, 0.78);
     loungeFern(g, -RW / 2 + 0.47, RD / 2 - 0.54);
-    return { projectPicks, speakingPic };
+    return { projectPicks, speakingPic, magazine };
   }
 }
 

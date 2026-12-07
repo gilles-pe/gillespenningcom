@@ -53,7 +53,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
   setModelLanguage(lang);
   let curLang = lang;
   onProgress?.(2, 0.68);
-  const { scene, rooms, outline, center, cellar, occluders, photo, speakingPhoto, projectPicks, trophyPicks, storyPicks, albumPicks, albumBook, enterprise, globe, inspectionTargets, projectDisplays } = buildScene();
+  const { scene, rooms, outline, center, cellar, occluders, photo, speakingPhoto, natureMagazine, projectPicks, trophyPicks, storyPicks, albumPicks, albumBook, enterprise, globe, inspectionTargets, projectDisplays } = buildScene();
   onProgress?.(3, 0.88);
   const roomWarp = enterprise ? createRoomWarp(scene, enterprise.root) : null;
   const globeFlight = globe ? createGlobeFlight(globe) : null;
@@ -131,6 +131,107 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
     stage, scene, camera, reduced, language: lang, markDirty,
     onReturn: () => { bookUI.close(false); if (objectFocus?.target?.bookId) restoreObjectView(); markDirty(); },
   });
+  const MAG_AZ = -0.08, MAG_EL = 0.24, MAG_SHELF_PULL = 0.36, MAG_HAND_PULL = 0.14, MAG_HAND_RISE = 0.16;
+  const MAG_W = 0.168, MAG_H = 0.226, MAG_HALF_T = 0.012;
+  const MAG_UP = new THREE.Vector3(0, 0, -1), MAG_NORMAL = new THREE.Vector3(0, 1, 0), MAG_OUTWARD = new THREE.Vector3(0, 0, 1);
+  function magTargetOrientation(normal, up, towardsCamera, cameraUp) {
+    const q = new THREE.Quaternion().setFromUnitVectors(normal, towardsCamera);
+    const rotatedUp = up.clone().applyQuaternion(q);
+    const currentUp = rotatedUp.addScaledVector(towardsCamera, -rotatedUp.dot(towardsCamera)).normalize();
+    const wantedUp = cameraUp.clone().addScaledVector(towardsCamera, -cameraUp.dot(towardsCamera)).normalize();
+    const cross = new THREE.Vector3().crossVectors(currentUp, wantedUp);
+    const angle = Math.atan2(cross.dot(towardsCamera), currentUp.dot(wantedUp));
+    return new THREE.Quaternion().setFromAxisAngle(towardsCamera, angle).multiply(q);
+  }
+  const magazineHand = natureMagazine ? (() => {
+    let originPosition = null, originQuaternion = null, originWorld = null;
+    let pull = null, presentation = null, faceDirection = null, cameraUp = null;
+    let held = false, returning = false, progress = 0;
+    function update(dt) {
+      if (!originPosition || (!held && !returning)) return false;
+      const targetProgress = held ? 1 : 0;
+      const k = reduced ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 8);
+      progress = reduced ? targetProgress : THREE.MathUtils.lerp(progress, targetProgress, k);
+      if (Math.abs(progress - targetProgress) < 0.0005) progress = targetProgress;
+
+      const pullAmount = 1 - (1 - progress) ** 3;
+      const riseAmount = progress * progress * (3 - 2 * progress);
+      const tTurn = THREE.MathUtils.clamp((progress - 0.28) / 0.72, 0, 1);
+      const turnAmount = tTurn * tTurn * (3 - 2 * tTurn);
+
+      const worldTarget = originWorld.clone();
+      if (pull) {
+        const horizontal = pull.clone().addScaledVector(cameraUp, -MAG_HAND_RISE);
+        worldTarget.addScaledVector(horizontal, pullAmount);
+        worldTarget.addScaledVector(cameraUp, MAG_HAND_RISE * riseAmount);
+      }
+      natureMagazine.parent.updateWorldMatrix(true, false);
+      natureMagazine.position.copy(natureMagazine.parent.worldToLocal(worldTarget));
+
+      const localQ = originQuaternion.clone();
+      if (pull && progress > 0) {
+        const worldQ = magTargetOrientation(MAG_NORMAL, MAG_UP, faceDirection, cameraUp);
+        const parentQ = natureMagazine.parent.getWorldQuaternion(new THREE.Quaternion());
+        const faceQ = parentQ.invert().multiply(worldQ);
+        localQ.slerp(faceQ, turnAmount);
+      }
+      natureMagazine.quaternion.slerp(localQ, reduced ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 14));
+      natureMagazine.updateMatrixWorld(true);
+      const turning = 1 - Math.abs(natureMagazine.quaternion.dot(localQ)) > 0.00001;
+      const travelling = Math.abs(progress - targetProgress) > 0.0005;
+      if (!travelling && !turning && returning) {
+        natureMagazine.position.copy(originPosition);
+        natureMagazine.quaternion.copy(originQuaternion);
+        natureMagazine.updateMatrixWorld(true);
+        returning = false;
+      }
+      return travelling || turning;
+    }
+    function pickup() {
+      natureMagazine.parent.updateWorldMatrix(true, false);
+      if (!originPosition) {
+        originPosition = natureMagazine.position.clone();
+        originQuaternion = natureMagazine.quaternion.clone();
+        natureMagazine.updateWorldMatrix(true, false);
+        originWorld = natureMagazine.getWorldPosition(new THREE.Vector3());
+      }
+      const ce = Math.cos(MAG_EL), se = Math.sin(MAG_EL), sa = Math.sin(MAG_AZ), ca = Math.cos(MAG_AZ);
+      const viewDir = new THREE.Vector3(ce * sa, se, ce * ca);
+      const camUp = new THREE.Vector3(-se * sa, ce, -se * ca).normalize();
+      const parentQ = natureMagazine.parent.getWorldQuaternion(new THREE.Quaternion());
+      const outward = MAG_OUTWARD.clone().applyQuaternion(parentQ).normalize();
+      pull = outward.multiplyScalar(MAG_SHELF_PULL)
+        .addScaledVector(viewDir, MAG_HAND_PULL)
+        .addScaledVector(camUp, MAG_HAND_RISE);
+      presentation = originWorld.clone().add(pull);
+      faceDirection = viewDir;
+      cameraUp = camUp;
+      held = true;
+      returning = false;
+      if (reduced) update(1);
+      markDirty();
+      return { presentation: presentation.clone(), viewDir: viewDir.clone(), camUp: camUp.clone() };
+    }
+    function release(immediate = false) {
+      if (!originPosition || (!held && progress === 0 && !returning)) return;
+      held = false;
+      if (immediate || reduced) {
+        progress = 0;
+        returning = false;
+        natureMagazine.position.copy(originPosition);
+        natureMagazine.quaternion.copy(originQuaternion);
+        natureMagazine.updateMatrixWorld(true);
+      } else {
+        returning = true;
+      }
+      markDirty();
+    }
+    return {
+      pickup, release, update,
+      isHeld: () => held,
+      getPose: () => held && presentation ? { presentation: presentation.clone(), viewDir: faceDirection.clone(), camUp: cameraUp.clone() } : null,
+    };
+  })() : null;
   function buildRoomBookOrder() {
     const byRoom = {};
     const box = new THREE.Box3(), itemCenter = new THREE.Vector3();
@@ -256,6 +357,8 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
   document.addEventListener?.('visibilitychange', () => { if (document.hidden && music.state !== 'idle') stopGlobeMusic(); if (document.hidden) stopWarpSound(); });
   let custom = false, zoom = 1, away = false;               // custom: the user turned, panned or zoomed away from the default
   const DMIN = 0.7;
+  const MAG_DMIN = 0.22;
+  const minDist = () => (magazineHand?.isHeld() ? MAG_DMIN : DMIN);
   const near = (a, b) => b - TAU * Math.round((b - a) / TAU);   // angle equal to b that is closest to a
   const viewHistory = [];
   let restoringView = false, navigationGroup = null;
@@ -289,7 +392,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
       openId = saved.room; custom = false; setGoal();
       custom = saved.custom; zoom = saved.zoom; panOffset.copy(saved.pan);
       goal.az = near(view.az, saved.az); goal.el = near(view.el, saved.el);
-      goal.dist = Math.max(DMIN, home.dist * saved.zoom); goal.t.copy(home.t).add(saved.pan);
+      goal.dist = Math.max(minDist(), home.dist * saved.zoom); goal.t.copy(home.t).add(saved.pan);
       if (reduced) { view.az = goal.az; view.el = goal.el; view.dist = goal.dist; view.t.copy(goal.t); }
       checkAway();
     } finally { restoringView = false; syncEmittedFocus(); notifyBack(); }
@@ -356,13 +459,14 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
       stageW = w; stageH = h; camera.aspect = w / h; camera.updateProjectionMatrix();
       setGoal();
       if (objectFocus) {
-        objectFocus.dist = Math.max(DMIN, home.dist * objectFocus.zoom);
+        objectFocus.dist = Math.max(minDist(), home.dist * objectFocus.zoom);
         objectFocus.point.copy(home.t).add(objectFocus.pan);
       }
     }
     if (objectFocus) {
       if (music.state === 'playing' && !reduced && objectFocus.target?.key === 'globe') frameGlobeMacro();
       else if (objectFocus.target?.bookId && bookUI.isExtracted()) frameExtractedBook();
+      else if (objectFocus.target?.key === 'natureArticle' && magazineHand?.isHeld()) frameHeldMagazine();
       else focusObject(objectFocus.target, false);
     }
   }
@@ -410,7 +514,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
       home.dist = fitView(outline, home.t, home.az, -0.96, 0.96, 0.94, 0.94);
     }
     if (!custom) { panOffset.set(0, 0, 0); goal.az = near(view.az, home.az); goal.el = near(view.el, EL); goal.dist = home.dist; zoom = 1; }
-    else goal.dist = Math.max(DMIN, home.dist * zoom);
+    else goal.dist = Math.max(minDist(), home.dist * zoom);
     aim(); checkAway();
   }
   // Zoomed in on the underside, the orbit centre drifts to the middle of the recess, so the close view stays on it.
@@ -429,7 +533,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
   function resetView() {
     markDirty();
     cancelWarp();
-    rememberView('reset'); bookUI.close(true); closeAlbum(false); closePop(false); restoreObjectView(); custom = false; zoom = 1; panOffset.set(0, 0, 0); egg.close(); closePhoto(false); setGoal();
+    rememberView('reset'); bookUI.close(true); magazineHand?.release(true); closeAlbum(false); closePop(false); restoreObjectView(); custom = false; zoom = 1; panOffset.set(0, 0, 0); egg.close(); closePhoto(false); setGoal();
     if (reduced) { view.az = goal.az; view.el = goal.el; view.dist = goal.dist; view.t.copy(goal.t); }
   }
   // Turning: signs are for a drag; when the model is upside down (cos el < 0) the horizontal sense is mirrored.
@@ -509,8 +613,8 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
   function zoomBy(f, instant) {
     markDirty();
     rememberView('zoom', true);
-    zoom = Math.max(DMIN / home.dist, clampZoom(zoom * f)); custom = true;
-    goal.dist = Math.max(DMIN, home.dist * zoom);
+    zoom = Math.max(minDist() / home.dist, clampZoom(zoom * f)); custom = true;
+    goal.dist = Math.max(minDist(), home.dist * zoom);
     if (instant) view.dist = goal.dist;
     aim(); checkAway();
   }
@@ -855,7 +959,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
       }
       if (data.sourceHref) {
         const src = document.createElement('a');
-        src.className = 'pop-action-link';
+        src.className = data.downloadHref ? 'pop-action-link' : 'pop-action-link pop-action-primary';
         src.href = data.sourceHref;
         src.target = '_blank';
         src.rel = 'noopener noreferrer';
@@ -922,6 +1026,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
     if (!objectFocus) return;
     const saved = objectFocus; objectFocus = null;
     if (saved.target?.key === 'globe') stopGlobeMusic();
+    if (saved.target?.key === 'natureArticle') magazineHand?.release(false);
     stage.classList.remove('object-focused', 'ship-focused'); custom = saved.custom; zoom = saved.zoom; panOffset.copy(saved.pan);
     goal.az = near(view.az, saved.az); goal.el = near(view.el, saved.el); goal.dist = saved.dist; goal.t.copy(saved.point);
     if (!restoringView) while (viewHistory.length && samePose(viewHistory.at(-1), snapshot())) viewHistory.pop();
@@ -997,11 +1102,48 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
     void popEl.offsetWidth;
     popEl.classList.add('on');
     const target = inspectionFor(key);
-    if (target) { stage.classList.add('object-focused'); focusObject(target, !replace); }
+    if (target) {
+      stage.classList.add('object-focused');
+      if (key === 'natureArticle' && magazineHand) {
+        if (!replace && !objectFocus) objectFocus = { target, custom, zoom, pan: panOffset.clone(), az: goal.az, el: goal.el, dist: goal.dist, point: goal.t.clone() };
+        if (objectFocus) objectFocus.target = target;
+        magazineHand.pickup();
+        frameHeldMagazine();
+      } else {
+        focusObject(target, !replace);
+      }
+    }
     updateSoonBadge();
     popClose.focus({ preventScroll: true });
     emitFocus(replace);
     if (!objectFocus && !['rack', 'enterprise'].includes(key)) startAutoCard(() => closePop(false));
+  }
+  function frameHeldMagazine() {
+    const pose = magazineHand?.getPose();
+    if (!pose) return false;
+    const { presentation, camUp } = pose;
+    const cardH = popEl && !popEl.hidden ? popEl.offsetHeight : 0;
+    const cardPx = cardH ? cardH + 16 : 0;
+    const padTop = 16;
+    const clearH = Math.max(stageH * 0.42, stageH - cardPx - padTop);
+    const clearFrac = clearH / Math.max(stageH, 1);
+    const ndcCenterY = (cardPx - padTop) / Math.max(stageH, 1);
+    const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const th = tv * Math.max(camera.aspect, 0.25);
+    const dist = Math.max(0.32, (MAG_H / 2) / (0.86 * clearFrac * tv) + MAG_HALF_T, (MAG_W / 2) / (0.86 * th) + MAG_HALF_T);
+    goal.t.copy(presentation).addScaledVector(camUp, -(ndcCenterY * dist * tv));
+    goal.az = near(view.az, MAG_AZ);
+    goal.el = near(view.el, MAG_EL);
+    goal.dist = dist;
+    custom = true;
+    zoom = clampZoom(goal.dist / home.dist);
+    panOffset.copy(goal.t).sub(home.t);
+    if (reduced) {
+      view.az = goal.az; view.el = goal.el;
+      view.dist = goal.dist; view.t.copy(goal.t);
+    }
+    checkAway();
+    return true;
   }
   function frameExtractedBook() {
     const presentation = bookUI.getPresentationPoint();
@@ -1819,6 +1961,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
     const dt = Math.min((now - last) / 1000, 0.05); last = now;
     const bookMoving = albumBook ? albumBook.update(dt) : false;
     const shelfBookMoving = bookUI.update(dt);
+    const magMoving = magazineHand ? magazineHand.update(dt) : false;
     const warpMoving = roomWarp ? roomWarp.update(now) : false;
     const globeMoving = globeFlight ? globeFlight.update(now) : false;
     let displaysMoving = false;
@@ -1849,7 +1992,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
         break;
       }
     }
-    if (!dirty && !camMoving && !roomsMoving && !bookMoving && !shelfBookMoving && !warpMoving && !globeMoving && !displaysMoving && !egg.isAnimating) return;
+    if (!dirty && !camMoving && !roomsMoving && !bookMoving && !shelfBookMoving && !magMoving && !warpMoving && !globeMoving && !displaysMoving && !egg.isAnimating) return;
     dirty = false;
 
     const k = reduced ? 1 : 1 - Math.exp(-dt * (objectFocus ? 6 : 2.6));
@@ -1949,6 +2092,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
         cancelWarp();
         if (id === 'about') preloadEnterpriseAssets();
         if (!keepView || id !== openId) bookUI.close(true);
+        if (!keepView || id !== 'writing') magazineHand?.release(true);
         if (!keepView && (id !== openId || custom)) rememberView('room');
         if (id !== openId) closeAlbum(false);
         if (objectFocus && (id !== openId || !keepView)) { closePop(false); restoreObjectView(); }
@@ -1964,6 +2108,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
         if (objectFocus) {
           if (music.state === 'playing' && !reduced && objectFocus.target?.key === 'globe') frameGlobeMacro();
           else if (objectFocus.target?.bookId && bookUI.isExtracted()) frameExtractedBook();
+          else if (objectFocus.target?.key === 'natureArticle' && magazineHand?.isHeld()) frameHeldMagazine();
           else focusObject(objectFocus.target, false);
         }
       } finally {
@@ -2048,6 +2193,7 @@ export function startViewer({ canvas, stage, labels, spotsEl, reduced, lang, onP
       if (objectFocus) {
         if (music.state === 'playing' && !reduced && objectFocus.target?.key === 'globe') frameGlobeMacro();
         else if (objectFocus.target?.bookId && bookUI.isExtracted()) frameExtractedBook();
+        else if (objectFocus.target?.key === 'natureArticle' && magazineHand?.isHeld()) frameHeldMagazine();
         else focusObject(objectFocus.target, false);
       }
       updateHoverTip();

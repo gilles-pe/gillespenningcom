@@ -30,7 +30,7 @@ const slots = await buildGroup(
 );
 const articles = await buildGroup(
   MODELS_DIR,
-  f => f.startsWith('article-') || f.startsWith('nature-'),
+  f => f.startsWith('article-'),
   { width: 192, withoutEnlargement: true },
   { quality: 76 },
 );
